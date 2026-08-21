@@ -15,7 +15,7 @@ dereferences a null vtable and the game dies. H.264 and H.265 can avoid the
 buffer pool through a CVar; VPx has no equivalent, so VP9 on D3D12 has no way
 out through configuration.
 
-→ Fixed. See [Games](Games.md) for which titles this applies to.
+→ Fixed. See [Games](Games) for which titles this applies to.
 
 **The black screen.** The game reaches the cutscene, shows nothing, and does
 not crash. Something in the media stack returned an error the game swallowed.
@@ -49,5 +49,5 @@ videos".
 
 ## Pages
 
-- [Games](Games.md) — what was measured, per title
-- [Diagnosing a new game](Diagnosing-a-new-game.md) — the tools, and what each one answers
+- [Games](Games) — what was measured, per title
+- [Diagnosing a new game](Diagnosing-a-new-game) — the tools, and what each one answers

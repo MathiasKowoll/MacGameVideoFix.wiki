@@ -86,6 +86,6 @@ reason to work on it.
 
 To add one: run the survey on that game's folder, and if it misbehaves, the
 probe. Both are in `diagnostics/`, and both are described in
-[Diagnosing a new game](Diagnosing-a-new-game.md). Paste what they print —
+[Diagnosing a new game](Diagnosing-a-new-game). Paste what they print —
 measurements are the point of this page, and a row without one is worse than no
 row.
