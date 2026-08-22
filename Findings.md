@@ -1,10 +1,21 @@
 # Findings
 
-What the six titles have in common: the results that are not about any one of
+What the nine titles have in common: the results that are not about any one of
 them, the mechanism the fixes share, and what was tried and did not work.
 
-The per-title pages carry the findings for a title and the wrong turns that came
-first. This page carries what is common to all of them, and it is where a claim
+**This page is addressed to whoever maintains Wine, D3DMetal, DXMT or
+CrossOver's packaging.** Every result is stated as a defect or a gap in the
+translation stack rather than as a property of a game, and each one carries what
+was observed, how to reproduce it, and what would close it. Start at
+[Defects, by the component that would fix them](#defects-by-the-component-that-would-fix-them);
+the sections after it are the mechanism and the background.
+
+What this project got wrong on the way to these results is deliberately not
+here. It is in
+[docs/what-we-got-wrong.md](https://github.com/MathiasKowoll/MacGameVideoFix/blob/main/docs/what-we-got-wrong.md),
+because it is of no use to anyone implementing a fix.
+
+The per-title pages carry the findings for a title. This page carries what is common to all of them, and it is where a claim
 lives when it belongs to an engine, to CrossOver, or to the toolkit rather than
 to a game. Where a title page already tells a story in full, this page links to
 it rather than telling it again.
@@ -15,6 +26,195 @@ To get a game playing, start at the
 Everything here was measured on an M4 Max, macOS 27, GPTK 4.0b2, against
 CrossOver 26.3 and `crossover-preview-arm64-20260821`. "Preview" on this page
 means that build and no other.
+
+## Defects, by the component that would fix them
+
+Everything below is a gap or a defect in the translation stack, not in a game.
+Each one carries what was observed, how to reproduce it, and what would close
+it. The games are only where it surfaced.
+
+Four words are used precisely: **measured** (observed directly here),
+**controlled** (observed with and without the thing under test), **inferred**
+(reasoned from something measured, not itself observed), and **not measured**
+(recorded so it is not mistaken for a result).
+
+### Wine
+
+**`d3d9` reports success and returns a null share handle.**
+
+- *Observed.* `IDirect3DDevice9::CreateRenderTarget` with a share handle
+  requested returns `S_OK` and writes zero into the handle. Three titles, same
+  result: `CreateRenderTarget(1920x1080, SHARED requested) -> S_OK, handle 0`.
+- *Consequence.* A caller that believes the return value carries the null
+  forward. Nioh reaches `mov rdx, [rdx+0x10]` with `rdx` at zero on its video
+  thread and the process dies. No crash report names the cause.
+- *Reproduce.* Nioh, Nioh 2 or Persona 5 Strikers under DXMT; patch slot 28 of
+  `IDirect3DDevice9` and log the handle written.
+- *What would fix it.* Either implement D3D9 resource sharing, or fail the
+  creation when a share handle is asked for and cannot be produced. The second
+  is much smaller and removes the crash: a caller told *no* can fall back, and
+  every one of these titles has a non-shared path. Success-with-null is the
+  harmful answer, not the missing feature.
+- *Standing.* **Measured**, three titles.
+
+**No D3D11 resource sharing in `d3d11`.**
+
+- *Observed.* `GetSharedHandle` appears 17 times in DXMT's `d3d11.dll` and not
+  once in Wine's, by symbol scan of both.
+- *Consequence.* The bridges here work only on DXMT. On Wine's own D3D11 there
+  is nothing to build a shared surface on.
+- *Standing.* **Measured.**
+
+**No VP9 decoder MFT is registered.**
+
+- *Observed.* `MFTEnumEx(MFT_CATEGORY_VIDEO_DECODER, 0x3F, {Video, VP90})`
+  returns zero entries, and the registry contains no mention of VP9 anywhere.
+- *Consequence.* A title that asks before decoding never proceeds. Ninja Gaiden
+  4 stops here and calls `exit(-1)`, leaving a black screen and no report.
+- *Note.* The capability exists — CrossOver Preview decodes VP9 profile 0 and 2
+  through `vp9parse → vtdec_hw`. What is missing is the declaration, not the
+  decoder.
+- *What would fix it.* Registering a VP9 decoder MFT. Proton carries one and
+  winevideo ports it under Microsoft's public VP9 Video Extensions CLSID.
+- *Standing.* **Measured.**
+
+**No `.webm` byte-stream handler is registered.**
+
+- *Observed.* `MFCreateSourceReaderFromURL` resolves by file extension through
+  the registry and fails on `.webm`. `MFCreateSourceReaderFromByteStream`
+  resolves by content and succeeds on the same data.
+- *Consequence.* Two titles with the same container behave differently
+  depending only on which entry point their player uses.
+- *What would fix it.* Registering the handler. Content-based resolution is
+  already working, so this is a registration gap rather than a capability one.
+- *Standing.* **Measured.**
+
+**The WMV3 path fails to construct without an ffmpeg plugin present.**
+
+- *Observed.* `qasf` → `wmvdecod.dll` → winegstreamer's `wg_wmv_decoder`, which
+  probes a fixed WMV3-to-I420 1920x1080 transform before constructing anything.
+  With nothing able to serve it, `IDMOWrapperFilter::Init` returns
+  `0xD0000001` — `HRESULT_FROM_NT(0xC0000001)` — and the DirectShow graph never
+  builds. With `libgstlibav` reachable, the same call returns `S_OK`.
+- *Standing.* **Measured**, on Nioh, either side of the change.
+
+### D3DMetal
+
+**`ID3DDestructionNotifier` is not implemented.**
+
+- *Observed.* `QueryInterface` returns `E_NOINTERFACE`.
+- *Consequence.* Unreal Engine 5 does not check the result —
+  `WindowsElectraDecoderGPUBufferHelpers.h:276`, where the `check()` is compiled
+  out of shipping builds — and the next line dereferences a null vtable. Every
+  UE5 title with VP9 cutscenes on the D3D12 RHI crashes on its first cutscene,
+  with the same stack at different offsets.
+- *Reproduce.* Any such title; the stack names
+  `FElectraMediaDecoderOutputBufferPoolBlock_DX12::AllocateBuffer`.
+- *What would fix it.* Implementing the interface. It is small, and winevideo
+  ships a standalone shim DLL that does nothing else — evidence that the surface
+  needed is narrow.
+- *Standing.* **Measured.**
+
+**`IDXGIAdapter3::QueryVideoMemoryInfo` succeeds for every node index.**
+
+- *Observed.* The call returns `S_OK` for indices past the number of memory
+  nodes. On Windows it fails there.
+- *Consequence.* Unreal's D3D12 RHI walks nodes accumulating totals and ends the
+  walk when the call fails. Against an answer that never fails, the walk does
+  not end. Two titles freeze.
+- *Reproduce.* Patch slot 14 of `IDXGIAdapter3` and refuse index 1 with
+  `DXGI_ERROR_INVALID_CALL`; the freeze stops.
+- *What would fix it.* Returning `DXGI_ERROR_INVALID_CALL` past the node count.
+  This is the smallest fix on this page and it removes a hard freeze.
+- *Standing.* **Measured.**
+
+**No `ID3D11VideoDevice` or `ID3D11VideoContext`.**
+
+- *Observed.* `QueryInterface` returns `0x80004002` for both, on a device that
+  was created successfully.
+- *Consequence.* Two distinct failures. A title that sets
+  `MF_SOURCE_READER_D3D_MANAGER` and `MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS`
+  gets no D3D-backed decode; and a title that drives the video processor itself
+  — `CreateVideoProcessorEnumerator`, `CreateVideoProcessor`, the input and
+  output views, and eleven `VideoProcessorSet*` calls — has nothing to drive.
+- *What would fix it.* Implementing the video device and processor. Short of
+  that, the software path works: stripping those two attributes from the source
+  reader's attribute store is sufficient for playback, which suggests a
+  fallback inside Media Foundation would serve titles that ask for acceleration
+  and can live without it.
+- *Standing.* **Measured.**
+
+**`IDXGIResource::GetSharedHandle` is `E_NOTIMPL`.**
+
+- *Consequence.* Decoding video on a D3D11 device and presenting it with a
+  D3D12 renderer cannot work at all, which is a common shape.
+- *Standing.* **Measured.**
+
+**D3DMetal 3.0 freezes two titles that 4.0b2 runs.**
+
+- *Observed.* CrossOver 26.3 carries 3.0; the Preview build carries 4.0b2 and
+  ships 3.0 beside it unused. The two copies of 3.0 are byte-identical.
+  Everything else is held constant: same game files, same bottle, same backend.
+- *Standing.* **Measured** that this is the only difference. **Not measured**
+  why. This is the shape a bug report would take rather than a diagnosis.
+
+**A per-title override table decides feature availability by executable name.**
+
+- *Observed.* `__ZL20ApplicationOverrides`, 49 records of `0x48` bytes, matched
+  against the executable's basename. Byte `+0x24` gates `EnumerateMetaCommands`.
+- *Consequence.* A title's DirectStorage support depends on whether its name is
+  in that table, which is invisible from outside and cannot be configured.
+- *Standing.* **Measured**, by binary analysis.
+
+**`d3d12.dll` refuses to initialise under another module name.**
+
+- *Observed.* Renamed, it returns `ERROR_DLL_INIT_FAILED`. `dxgi.dll` tolerates
+  the same rename.
+- *Consequence.* A CrossOver-level proxy is possible for DXGI and not for D3D12,
+  which is what keeps most fixes here per-game.
+- *Standing.* **Measured** for both. Whether a proxy that exports
+  `D3D12CreateDevice` itself is also refused is **not measured**.
+
+### CrossOver packaging
+
+**Stable 26.3 ships no WebM demuxer.**
+
+- *Observed.* 26.3 carries 17 GStreamer plugins and
+  `crossover-preview-arm64-20260821` carries 19; the two Preview has to itself
+  are `matroska` and `osxaudio`.
+- *Consequence.* A `.webm` cutscene cannot be opened on stable, so nothing gets
+  as far as a decoder. Both builds decode VP9 identically through
+  `applemedia`, so this is a container gap, not a codec one.
+- *What would fix it.* Shipping `libgstmatroska` in the stable line.
+- *Standing.* **Measured** for the plugin sets. **Inferred** for the effect on
+  stable — the affected title has never been launched there.
+
+**No VC-1 or WMV3 decoder is shipped in either line.**
+
+- *Observed.* Neither build carries `libgstlibav` or `libgstvpx`.
+- *Consequence.* Three titles here need a decoder staged from the user's own
+  GStreamer install to play at all.
+- *Standing.* **Measured.**
+
+**The launcher leaves `GST_PLUGIN_PATH` free.**
+
+- *Observed.* CrossOver's launcher sets only `GST_PLUGIN_SYSTEM_PATH`, around
+  line 690 of `bin/wine`, and the bottle's own environment is applied first.
+- *Consequence.* A plugin can be supplied per bottle without modifying the
+  installation. This is the property the staging here depends on; it is recorded
+  so that a change to it is known to break something.
+- *Standing.* **Measured** on Preview. **Inferred** for other builds — not
+  checked on any.
+
+### Open, and attributable to nobody yet
+
+**Why D3DMetal 3.0 freezes those two titles.** The fault arrives before any
+guard can act: on 3.0 the adapter node walk never happens, so whatever stops
+them is upstream of the walk that explains the same freeze on other builds.
+
+**What decodes Persona 5 Strikers' VC-1.** The title plays on a system where the
+staged ffmpeg plugin is demonstrably not loading, so something else is serving
+it. Not chased down.
 
 ## The container, not the codec
 
@@ -75,12 +275,9 @@ Both Life is Strange titles freeze on stable CrossOver 26.3 and run on
 `crossover-preview-arm64-20260821`. This is the canonical account; both title
 pages state the observation and point here.
 
-**It is not the fix.** That was written here twice as ours, open and unexplained,
-and the second time with a mechanism attached that turned out to be about a
-different title's half of the DLL. Both were withdrawn by the same experiment:
-the fix removed entirely, the game restored to what Steam delivers, relaunched on
-26.3 — and it freezes exactly as before. Nothing this project installs is
-involved in it.
+**Nothing installed beside the game is involved.** Established by a control
+run: the fix removed entirely, the game restored to what Steam delivers,
+relaunched on 26.3 — and it freezes exactly as before.
 
 **The guard never runs.** The policy table [below](#one-dll-three-repairs) arms
 the DXGI node guard for `Iris` and `Chronos` and nothing else. On Preview it arms
@@ -220,8 +417,8 @@ forever. Refusing node 1 with `DXGI_ERROR_INVALID_CALL` ends it, once per
 session — so the guard writes one line the first time it refuses, and that line
 in the log is what says the fix took effect. A log carrying the Electra lines
 but not that one says the game never made the walk, which rules this fault out
-rather than the fix. The disassembly, the spindump and the three wrong turns that came first
-are on [Reunion's page](Life-is-Strange-Reunion).
+rather than the fix. The disassembly and the spindump are on
+[Reunion's page](Life-is-Strange-Reunion).
 
 **This one is not about these games.** The walk is in Unreal's D3D12 RHI rather
 than in anything either title added, so the guard is worth trying on any Unreal
@@ -264,9 +461,8 @@ lacked. The fuller note is on [Reunion's page](Life-is-Strange-Reunion).
 The DYNASTY WARRIORS fault is what happens to any game that decodes video on a
 D3D11 device and presents it with a D3D12 renderer, because
 `IDXGIResource::GetSharedHandle` is `E_NOTIMPL` under D3DMetal for all of them.
-The five faults in sequence, the bridge design, the copy-queue reasoning, the
-cost work and the three conclusions that had to be withdrawn are on
-[that title's page](Dynasty-Warriors-Origins).
+The five faults in sequence, the bridge design and the copy-queue reasoning are
+on [that title's page](Dynasty-Warriors-Origins).
 
 Three things from it generalise.
 
@@ -282,15 +478,148 @@ no reference implementation are the ones most likely to be fragile.
 across from the DYNASTY WARRIORS bridge to the
 [Persona 5 Strikers](Persona-5-Strikers) bridge unchanged. That is the
 clearest evidence so far that the logic in these fixes is general and only the
-carrier is not — and the transfer cost a run of its own, because the table the
-converter indexes came across without the call that fills it, and a zeroed clamp
-table turns good input into a uniformly black frame.
+carrier is not.
 
 **Backend is a requirement, not a preference.** DXMT implements sharing where
 D3DMetal has none to build on: `GetSharedHandle` appears 17 times in DXMT's
 `d3d11.dll` and not once in Wine's. That is why Persona 5 Strikers is fixable on
 DXMT and on nothing else, and why a game in DYNASTY WARRIORS' position may work
 under a different backend instead — untested here.
+
+## Two bridges, and which title needs which
+
+By the ninth title the pattern is not one bridge but two, and the split does
+not follow the names on the boxes.
+
+The **D3D9 bridge** serves Persona 5 Strikers, Nioh and Nioh 2. They ask D3D9
+for a shared surface, Wine returns `S_OK` with a handle of zero, and the bridge
+supplies a real one from the D3D11 side. It needs DXMT, because
+`GetSharedHandle` is what the whole design rests on and D3DMetal has none.
+
+The **D3D11-to-D3D12 bridge** serves DYNASTY WARRIORS and Nioh 3. They ask
+Media Foundation to decode into D3D video textures, which D3DMetal cannot
+provide -- `QueryInterface(ID3D11VideoDevice)` is `E_NOINTERFACE` -- so the
+bridge strips the request down to software decode and stubs the entire video
+processor the game then drives by hand. It runs on D3DMetal.
+
+Nioh 3 belongs to the second group despite sharing a name with the first two,
+which is worth stating plainly: the series a game is in predicts nothing. What
+predicts the fix is which API it reaches its frames through.
+
+## The same bridge, three games
+
+Nioh and Nioh 2 were both fixed by the Persona 5 Strikers bridge with no change
+to what the bridge does. That is the strongest evidence so far that these
+repairs are general and only the carrier is not.
+
+The three do not even reach the video the same way. Strikers and Nioh 2 go
+through Media Foundation; Nioh builds a DirectShow graph. What they share is
+one line further down, where a shared D3D9 surface is asked for and the handle
+comes back null -- and that is the line the bridge watches, which is why the
+player above it can differ without mattering.
+
+**The gap, stated exactly.** The game asks D3D9 for a shared render target.
+Wine's `d3d9` creates it, returns `S_OK`, and hands back a share handle of zero.
+Nothing obliges a caller to survive that, and Nioh does not: it carries the null
+through to `mov rdx, [rdx+0x10]` on a worker thread and dies there. The repair
+is not to make video work. It is to hand back a handle that exists.
+
+    CreateRenderTarget(1920x1080 fmt=21, SHARED requested) -> S_OK, handle 0
+    sidecar: 1920x1080 texture, GetSharedHandle -> S_OK, handle 40000082
+    OpenSharedResource: our handle -- made a texture on the game's own device
+    StretchRect INTO it
+    source luma [420]: average 11, range 0..166   << has picture
+
+The luma line is why this is recorded as working rather than as reported
+working: a bridge that hands over a valid but empty surface produces a game that
+runs and a screen that is black, and the two are indistinguishable without
+reading the pixels.
+
+**The Ex variants are a second door.** Persona 5 Strikers creates its device
+through `IDirect3D9::CreateDevice`, slot 16. Nioh reaches the same object
+through `Direct3DCreate9Ex` and `CreateDeviceEx`, slot 20, and never calls slot
+16 at all. Anything watching one of those interfaces has to watch both, and slot
+20 may only be written on an object that came from `Direct3DCreate9Ex` — on a
+plain `IDirect3D9` that index is past the end of the vtable.
+
+**And it held for a third.** Nioh 2 needed no code change at all -- same
+carrier, exporting the identical 16 symbols, so even the built proxy was reused.
+It exercised more of the bridge than Nioh had: four of six import hooks landed
+rather than two, `MFCreateSourceReaderFromByteStream` accepted the ASF, and the
+frames arrived as NV12 with a 1920 pitch where Nioh's had been a four-byte
+format at 7680. The NV12-to-BGRA converter that came across from DYNASTY
+WARRIORS absorbed that difference without being told.
+
+**What is not measured.** Neither Nioh title has run anywhere but Preview and
+DXMT. Whether
+the bridge works under D3DMetal is not open in the same way -- the sidecar needs
+`GetSharedHandle`, which is `E_NOTIMPL` there -- but it has not been tried, and
+26.3 has not been tried at all.
+
+## The module a function lives in is not the module it is asked from
+
+Three of these fixes hook a function by naming the DLL it belongs to. That
+assumption held for eight titles and broke on the ninth.
+
+Nioh 3 ships NVIDIA Streamline. It imports `D3D11CreateDevice` and
+`D3D12CreateDevice` from `sl.interposer.dll`, a drop-in replacement exporting
+the same names, and never mentions `d3d11.dll` or `d3d12.dll` anywhere in its
+import table. A hook placed against the real module's name finds nothing, says
+`not imported`, and the game proceeds unwatched.
+
+There are two ways a game reaches these entry points and both need covering: a
+static import from whatever module it names, and a runtime `GetProcAddress`.
+DYNASTY WARRIORS uses the second, Nioh 3 the first, and the probe written for
+Ninja Gaiden 4 had only ever needed the second.
+
+**A substituted handle needs both ends.** A bridge that answers a failing
+`GetSharedHandle` with a handle of its own invention is only correct if the
+place that handle comes back to — `ID3D12Device::OpenSharedHandle` — is also
+intercepted. Reaching one and not the other sends an invented value into a real
+device, and the result is an access violation rather than a clean failure. Both
+ends have to be gated on each other.
+
+This is worth stating for the same reason as the defect it works around: a
+component that answers *no* to sharing lets a caller fall back, and a caller
+handed something that is not a handle has nowhere to go.
+
+## Living outside CrossOver
+
+winevideo repairs several of these titles by replacing binaries inside the
+CrossOver installation: its payload carries a patched Wine `d3d9.dll`,
+`mfplat.dll` and `winegstreamer`, and its two D3D9 patches add the bridge handle
+and the sidecar upload to `d3d9` itself. This project reaches several of the
+same places from inside the game process. That is a trade, not an improvement,
+and anyone who finds both will ask about it.
+
+**What being outside buys.**
+
+*The fixes survive a CrossOver update.* A patched binary has to be rebuilt for
+every build it is applied to. winevideo declares stable 26.2 or 26.3 and states
+that Preview is not supported; that follows from what it ships rather than from
+a preference. The patches here survived a CrossOver version change without
+recompiling, which is the property that makes targeting a Preview build possible
+at all.
+
+*Nothing is redistributed.* No modified Wine binaries leave this repository, and
+a fix is removed by deleting one file from the game folder.
+
+*The findings stay reportable.* Every conclusion here is stated at the level of
+an interface or an instruction -- D3DMetal's per-title override table, the
+`Disable*` fields in `DSTORAGE_CONFIGURATION1`, the share handle of zero. That
+form is directly actionable for whoever maintains the runtime. A diff against a
+Wine tree is not the same offer.
+
+*Old games hold still.* These titles will not ship another patch, so teaching the
+bridge which entry point one of them uses is a cost paid once rather than
+maintenance.
+
+**What being outside costs.** A hook in the game process reaches only what the
+game calls. A repair living in `d3d9` sees every surface presented no matter
+which entry point created it; this one saw nothing at all until it was told
+about slot 20, and that is the general shape of the weakness rather than a
+single oversight. The tamper-protection limit noted under *The staged codecs*
+applies here too.
 
 ## Getting a fix into the process
 
@@ -415,7 +744,7 @@ own official GStreamer install. The staging, the dyld crash that made re-homing
 necessary, and the layout trap that cost a first attempt are on
 [that title's page](Persona-5-Strikers).
 
-Three things about the staging are not title-specific.
+Four things about the staging are not title-specific.
 
 **What else is in that plugin.** `libgstlibav` carries ffmpeg. VC-1 is what this
 title needs and what was measured, by the game playing. WMV3 and WMA are in the
@@ -431,6 +760,18 @@ ABI policy and not a measurement. `stage-codecs.sh` prints the version it finds
 and says so when it is outside 1.24, reporting rather than refusing: turning
 away something that might work is as unhelpful as staying quiet about something
 that might not.
+
+**Re-homing has to follow the whole `@rpath` chain, not one level.** A staged
+plugin names its own dependencies, but those name siblings of their own —
+`libgstpbutils` names `libgsttag` — and dyld resolves those against the staging
+directory rather than against CrossOver's. Linking only what the plugin itself
+names leaves the second level unresolved, and the plugin then fails to load
+outright and silently: no error reaches the application, and the only trace is a
+GStreamer warning on a channel nobody is reading. A staging that appears to do
+nothing should be checked for this before anything else is concluded from it.
+
+Following the chain is what takes Nioh's DMO `Init` from `0xD0000001` to `S_OK`
+and lets the DirectShow graph build.
 
 **Per-engine staging.** Every installed CrossOver gets its own staging
 directory, keyed by the engine's `CFBundleVersion` — the same string a bottle
@@ -588,29 +929,6 @@ rejects encrypted indexes and pak versions other than 11.
 Once an entry is gone the engine falls through to disk, because
 `FPakPlatformFile::IsNonPakFilenameAllowed` does not exclude `.mp4`.
 
-## Accounts that have been withdrawn
-
-Recorded together, because three of them survived for weeks by being restated in
-parallel on separate pages.
-
-- **That the H.264 half explains the Life is Strange crash on 26.3.** Withdrawn:
-  the policy table arms that half for Beast of Reincarnation alone, and Beast of
-  Reincarnation works on 26.3. See [the freeze on 26.3](#the-freeze-on-263-and-what-a-control-run-settled).
-- **That DYNASTY WARRIORS needs a VP9 decoder, or needs winevideo.** Withdrawn:
-  both builds decode VP9 identically. What stable lacks is a WebM demuxer. See
-  [the container, not the codec](#the-container-not-the-codec).
-- **That the DYNASTY WARRIORS handle problem was blocked upstream, and that
-  winevideo had already solved it.** Both withdrawn on
-  [that title's page](Dynasty-Warriors-Origins), which sets out what
-  winevideo's bridge actually does.
-- **That the winevideo paired run covered more than one title.** It covered
-  [Mortal Shell 2](Mortal-Shell-2) and no other.
-
-Two statements this wiki carried at different times reconcile on the container
-rather than on the codec: "none of these games needs CrossOver patched" holds
-wherever the container can be opened, and "winevideo, not optional" was true of
-a build with no WebM demuxer.
-
 ## Further reading
 
 In the repository rather than on the wiki:
@@ -618,6 +936,10 @@ In the repository rather than on the wiki:
 - [docs/winevideo-on-preview.md](https://github.com/MathiasKowoll/MacGameVideoFix/blob/main/docs/winevideo-on-preview.md)
   — what a current CrossOver decodes on its own, measured codec by codec, and
   what winevideo is still for.
+- [docs/what-we-got-wrong.md](https://github.com/MathiasKowoll/MacGameVideoFix/blob/main/docs/what-we-got-wrong.md)
+  — the mistakes made producing these results: claims that reached the wiki and
+  were withdrawn, the reading errors that caused them, and the hypotheses that
+  did not survive.
 - [docs/upstreaming.md](https://github.com/MathiasKowoll/MacGameVideoFix/blob/main/docs/upstreaming.md)
   — what of this could stop being per-game, and what should not be attempted.
 
