@@ -159,8 +159,18 @@ Nothing engages unless a game creates that exact pair at the clip's dimensions,
 so the four titles that take the shared-texture route are untouched.
 
 Both plane resources are referenced while held, and replaced when the game
-creates a new pair — a second cutscene at a different size gets new textures,
-and writing into the old ones would be silent.
+creates a new pair. That path is not theoretical and was not left to argument:
+Re_Chain of Memories plays a 1920×1080 clip and then a 1280×720 one in the same
+session, and the log shows the bridge rebuilding around it —
+
+    bridge ready: 1280x720, upload pitch 5120
+    plane: luma 1280x720
+    plane: chroma 640x360
+    plane: writing both planes directly, luma pitch 1280 chroma pitch 1280
+
+— with both clips visible on screen. Writing into the first pair after the
+second was created would have been silent, which is the reason to hold a
+reference and replace on sight rather than capture once.
 
 ## The carrier, which is not the game's
 
