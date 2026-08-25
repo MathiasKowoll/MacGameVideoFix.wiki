@@ -194,4 +194,4 @@ single-player titles whose cutscenes do not play.
 ---
 
 Back to [the games table](Games) ·
-[Findings](Findings), what the six have in common
+[Findings](Findings), what what they have in common

@@ -111,4 +111,4 @@ the same loop, and the same DLL fixes it — including the 26.3 crash above.
 
 ---
 
-Back to [the games table](Games) · [Diagnosing a new game](Diagnosing-a-new-game) · [Findings](Findings), what the six have in common
+Back to [the games table](Games) · [Diagnosing a new game](Diagnosing-a-new-game) · [Findings](Findings), what what they have in common
