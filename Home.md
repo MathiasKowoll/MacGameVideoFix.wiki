@@ -86,8 +86,9 @@ videos".
 | [Life is Strange: Reunion](Life-is-Strange-Reunion) | Unreal Engine 5 | Freezes after a while, anywhere | DXGI node guard | D3DMetal | 12 | **4.0b2 only** -- 3.0 crashes it | 26.3 and Preview | Fixed |
 | [Life is Strange: Double Exposure](Life-is-Strange-Double-Exposure) | Unreal Engine 5 | Freezes after a while, anywhere | DXGI node guard, same DLL | D3DMetal | 12 | **4.0b2 only** -- 3.0 crashes it | 26.3 and Preview | Fixed |
 | [DYNASTY WARRIORS: ORIGINS](Dynasty-Warriors-Origins) | Koei Tecmo, in-house | Cutscene runs with sound, picture black | Video bridge, D3D11 to D3D12 | D3DMetal | 12 | 4.0b2 | 26.3 and Preview | Fixed |
-| [Beast of Reincarnation](Beast-of-Reincarnation) | Unreal Engine 5 | Startup video plays with sound, no picture | NV12 restored, Electra forced to software | D3DMetal | 12 | 3.0 and 4.0b2 | 26.3 and Preview | Fixed |
+| [Beast of Reincarnation](Beast-of-Reincarnation) | Unreal Engine 5 | Startup video plays with sound, no picture | Console variable puts Electra on its CPU path; **needs winevideo** | D3DMetal | 12 | 3.0 | 26.3 with winevideo -- Preview stalls | Fixed |
 | [Persona 5 Strikers](Persona-5-Strikers) | Koei Tecmo, in-house | Video never starts; sound only | Staged VC-1 codec, and a D3D9 to D3D11 bridge | **DXMT** | 11 | 3.0 and 4.0b2 | 26.3 and Preview | Fixed |
+| [NINJA GAIDEN 3: Razor's Edge](Ninja-Gaiden-3-Razors-Edge) | Koei Tecmo, in-house | Will not start: "Insufficient VRAM" | d9vk, and winevideo's DirectShow filters | **DXVK** | 9 | 3.0 | 26.3 | Fixed |
 | [Nioh](Nioh) | Koei Tecmo, in-house | Cutscene refuses to play, then crashes | Staged WMV3 codec, and the same D3D9 to D3D11 bridge | **DXMT** | 11 | 4.0b2 | 26.3 and Preview | Fixed |
 | [Nioh 2](Nioh-2) | Koei Tecmo, in-house | Cutscene refuses to play, then crashes | Same codec and same bridge as Nioh, unchanged | **DXMT** | 11 | 4.0b2 | 26.3 and Preview | Fixed |
 | [Nioh 3](Nioh-3) | Koei Tecmo, in-house | Failed to play movie | The DYNASTY WARRIORS bridge, unchanged | D3DMetal | 12 | 4.0b2 | 26.3 and Preview | Fixed |
@@ -101,6 +102,7 @@ videos".
 | [RESIDENT EVIL 2](RE-Engine-VC1) | RE Engine | Crashes when a video plays | The same staged VC-1 codec, unchanged | D3DMetal | 12 | 3.0 and 4.0b2 | 26.3 and Preview | Fixed |
 | [RESIDENT EVIL 3](RE-Engine-VC1) | RE Engine | Crashes when a video plays | The same staged VC-1 codec, unchanged | D3DMetal | 12 | 3.0 and 4.0b2 | 26.3 and Preview | Fixed |
 | [NINJA GAIDEN 4](Ninja-Gaiden-4) | Koei Tecmo, in-house | Says the VP9 codec is missing, then exits | Staged Matroska demuxer, and the MFT gate answered | D3DMetal | 12 | **3.0 only** -- 4.0b2 stalls it | 26.3 only -- Preview stalls before video | Fixed |
+| [RESONANCE: A PLAGUE TALE LEGACY](Resonance-A-Plague-Tale-Legacy) | Asobo, in-house | Fatal error: Shader Model 6.7 is not supported | Shader model floor lowered in memory; needs a 16:9 display | D3DMetal | 12 | 3.0 | 26.3 | Fixed |
 
 **Update the toolkit, then pick a CrossOver.** Every fix here was written
 against Apple's Game Porting Toolkit 4.0b2, which is what CrossOver Preview
@@ -219,3 +221,6 @@ Each row links to a page with the findings and the fix for that title.
 - [Running the scripts directly](Running-the-scripts) — for working from a
   clone: reproducing a fix by hand, or building a proxy for a title that has none.
   Nothing here is needed to use a release.
+- [What ships, and where it goes](What-ships-and-where-it-goes) — every
+  binary this project produces or redistributes, where each one belongs, and
+  what a launcher has to copy to work on another machine.

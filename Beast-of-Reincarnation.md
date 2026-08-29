@@ -4,12 +4,127 @@ Unreal Engine 5. The startup video plays its sound and shows nothing.
 
 | | |
 | --- | --- |
-| Video | H.264, measured by FourCC rather than assumed |
+| Video | H.264, 1920x1080 at 60 fps, measured by FourCC and by frame timestamps |
 | Played by | Electra, through a Media Foundation decoder MFT |
 | Symptom | Sound plays, picture never appears. No crash |
-| Fix | NV12 put back on the menu, and Electra forced onto its software path |
-| CrossOver | 26.3 and `crossover-preview-arm64-20260821`, played through on both |
-| winevideo | Not required — every run was in a bottle it never touched |
+| Fix | One console variable, found by its own name in the binary |
+| CrossOver | 26.3 **with winevideo**. Plain 26.3 and Preview 27 stall after two frames |
+| winevideo | **Required**, since the game update of 2026-08-24 |
+
+## The game updated, and this became a winevideo title
+
+On 2026-08-24 the game shipped a new build, and the fix below stopped working.
+Everything on this page was still true of the old binary; none of it was enough
+for the new one.
+
+**Every address moved.** The two call sites this fix had written down landed
+mid-instruction in the new executable, so the fix verified them, declined and
+did nothing — which is the designed behaviour and is also useless. The sites
+were found again by what they are rather than where they were, and the console
+variable is now located from its own name: there is exactly one UTF-16
+`Electra.Win.H264UseOldOutputPath` in the image and exactly one RIP-relative
+reference to it in 128 MB of code, and the store that follows is the pointer.
+That is the only thing this fix now remembers between builds, and it is
+Electra's own API rather than a number read off a disassembly.
+
+**And then it still did not play**, on any stock engine. What the log finally
+said, once its counters were fixed:
+
+```
+ProcessInput      8      accepted 8
+ProcessOutput    26      frames out 2, needs more in 23, stream change 1
+END_OF_STREAM: drained the decoder and got 6 more frame(s)
+```
+
+Eight access units in — one GOP, 150 ms of a 60 fps video — two pictures out,
+six still inside, and Electra ending the video 95 ms later. Neither side is
+wrong: an H.264 decoder holds frames until it knows nothing earlier is coming,
+and a player waits for pictures before sending more. `MF_LOW_LATENCY` is the
+documented way to break that, and it returned S_OK and changed nothing.
+
+The same DLL, the same game build, four engines:
+
+| engine | fed | frames out | |
+| --- | --- | --- | --- |
+| CrossOver 26.3 with winevideo 0.5.0 | 480 | 475 | plays through |
+| CrossOver 26.3 | 7 | 1 | no picture |
+| CrossOver Preview 27 | 8 | 2 | no picture |
+| The Procyon fork's engine | 8 | 2 | no picture |
+
+The three that fail differ in the exact counts and not in the shape: a GOP goes
+in, one or two pictures come out, the rest stay inside, and the video ends.
+
+Which engine you have could not, in the end, be answered without launching one.
+A check that read four strings out of `winegstreamer` separated winevideo's build
+from stock across five engines and was written up as the way to verify a port.
+Then this project built its own binary carrying none of those four strings, and
+the title plays with it. Four points of correlation, no mechanism. The check has
+been withdrawn; the games are the test.
+
+**winevideo dissolves it.** In its bottle the same build plays the cutscene
+whole: 475 frames, one every 16.7 ms of wall clock, ending on its own. Which of its patches is the reason was got
+wrong twice: `0018` and `0019` were named, and reading them showed `0019`
+reverting `0018` and both touching the source reader, which this title does not
+use. The candidate now is `0008`, "always provide 2D-capable output samples" —
+the log below records `dwFlags=0x7` without `PROVIDES_SAMPLES`, so on stock the
+caller allocates every frame, and that is the stand-off. Candidate, not
+finding.
+
+### The patches can be carried, when the Wine build matches
+
+Measured the same night. An engine does not have to *be* winevideo to play this
+title -- it has to carry winevideo's `winegstreamer`, and that pair of files
+transplants cleanly **into an engine built from the same Wine**:
+
+    winegstreamer.so   and   winegstreamer.dll
+
+Both engines here report `wine-11.0-8726-g2e2f5fca349`, which is what CrossOver
+26.3 carries. While the target was based on Preview 27
+(`wine-11.15-8895-g32f409fef6a`) the transplant was not possible and was not
+attempted: the unix-side `.so` binds to the internals of the Wine it was built
+with. Moving the target to a 26.3 base is what made it possible, not any change
+to the files.
+
+Checked before copying, so this is not luck: the PE side imports only `ole32`,
+`msdmo` and `ntdll` -- nothing of winevideo's own, so it does not drag in that
+project's compat module -- and the unix side links only against GStreamer
+libraries the target already had. The dependency graph closes inside the bundle.
+
+Result, in the launcher's own bottle rather than winevideo's:
+
+```
+offers type 0: 'NV12'          <- the engine offers it now; the relabel is inert
+ProcessInput   427   accepted 427
+frames out     421
+```
+
+One frame every 16.7 ms of wall clock to the end. The three faults below are
+answered by the engine, and what remains of this fix is one console variable.
+
+Codecs travel in the same lot: `libgstlibav`, `libgstmatroska` and `libgstvpx`
+with their libraries, into `lib64/gstreamer-1.0` and `lib64`. Note that VP9 also
+needs winevideo's `vp9-mft.reg` in the bottle -- the transplanted binary names
+VP9 but does not register the MFT by itself.
+
+### What is left of the fix there, measured one switch at a time
+
+| | on winevideo |
+| --- | --- |
+| Console variable set to 1 | **required** — without it, one frame and a null dereference |
+| The two `IsSoftware` patches | inert: the engine no longer advertises `MF_SA_D3D_AWARE` |
+| NV12 put back on the menu | inert: the engine offers NV12 itself |
+| An `IMF2DBuffer2` over the caller's buffer | inert: the engine provides 2D-capable samples |
+
+So on winevideo this title needs one console variable and nothing else, and the
+three faults described below are all answered by the engine. They are kept in
+the DLL because they are what carries the title on a stock CrossOver — where,
+as of the new build, the video does not play at all.
+
+Each of those rows is a run with that half switched off, not a reading of the
+code. The DLL reads `C:\mgvf-electra.txt` from the bottle for the words
+`nocvar`, `noissw` and `no2d`; with no such file every half is armed, which is
+what ships. It exists because each of these answers cost a person walking to a
+cutscene, and a rebuild between every one of them wastes that.
 
 ## Three faults in a row
 
@@ -73,8 +188,9 @@ times it, and the renderer is handed a luma-only picture. Both go, or neither.
 
 winevideo reaches the same place by patching `winegstreamer` itself — its patch
 0005, whose stated effect is "UE ElectraPlayer takes its software decode path on
-macOS". This is that effect from inside the process: one game, reversible, and
-nothing outside the game folder touched.
+macOS". This was that effect from inside the process: one game, reversible, and
+nothing outside the game folder touched. On the build shipped on 2026-08-24 that
+is no longer enough on its own; see the section above.
 
 The console variable `Electra.Win.H264UseOldOutputPath` selects the same
 fallback, and the DLL sets it itself. **No `Engine.ini` is needed** — measured,

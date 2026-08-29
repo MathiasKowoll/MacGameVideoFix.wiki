@@ -18,8 +18,9 @@ otherwise.
 | [Life is Strange: Reunion](Life-is-Strange-Reunion) | Unreal Engine 5 | Freezes after a while, anywhere | DXGI node guard | D3DMetal | 12 | **4.0b2 only** -- 3.0 crashes it | 26.3 and Preview | Fixed |
 | [Life is Strange: Double Exposure](Life-is-Strange-Double-Exposure) | Unreal Engine 5 | Freezes after a while, anywhere | DXGI node guard, same DLL | D3DMetal | 12 | **4.0b2 only** -- 3.0 crashes it | 26.3 and Preview | Fixed |
 | [DYNASTY WARRIORS: ORIGINS](Dynasty-Warriors-Origins) | Koei Tecmo, in-house | Cutscene runs with sound, picture black | Video bridge, D3D11 to D3D12 | D3DMetal | 12 | 4.0b2 | 26.3 and Preview | Fixed |
-| [Beast of Reincarnation](Beast-of-Reincarnation) | Unreal Engine 5 | Startup video plays with sound, no picture | NV12 restored, Electra forced to software | D3DMetal | 12 | 3.0 and 4.0b2 | 26.3 and Preview | Fixed |
+| [Beast of Reincarnation](Beast-of-Reincarnation) | Unreal Engine 5 | Startup video plays with sound, no picture | Console variable puts Electra on its CPU path; **needs winevideo** | D3DMetal | 12 | 3.0 | 26.3 with winevideo -- Preview stalls | Fixed |
 | [Persona 5 Strikers](Persona-5-Strikers) | Koei Tecmo, in-house | Video never starts; sound only | Staged VC-1 codec, and a D3D9 to D3D11 bridge | **DXMT** | 11 | 3.0 and 4.0b2 | 26.3 and Preview | Fixed |
+| [NINJA GAIDEN 3: Razor's Edge](Ninja-Gaiden-3-Razors-Edge) | Koei Tecmo, in-house | Will not start: "Insufficient VRAM" | d9vk, and winevideo's DirectShow filters | **DXVK** | 9 | 3.0 | 26.3 | Fixed |
 | [Nioh](Nioh) | Koei Tecmo, in-house | Cutscene refuses to play, then crashes | Staged WMV3 codec, and the same D3D9 to D3D11 bridge | **DXMT** | 11 | 4.0b2 | 26.3 and Preview | Fixed |
 | [Nioh 2](Nioh-2) | Koei Tecmo, in-house | Cutscene refuses to play, then crashes | Same codec and same bridge as Nioh, unchanged | **DXMT** | 11 | 4.0b2 | 26.3 and Preview | Fixed |
 | [Nioh 3](Nioh-3) | Koei Tecmo, in-house | Failed to play movie | The DYNASTY WARRIORS bridge, unchanged | D3DMetal | 12 | 4.0b2 | 26.3 and Preview | Fixed |
@@ -33,6 +34,7 @@ otherwise.
 | [RESIDENT EVIL 2](RE-Engine-VC1) | RE Engine | Crashes when a video plays | The same staged VC-1 codec, unchanged | D3DMetal | 12 | 3.0 and 4.0b2 | 26.3 and Preview | Fixed |
 | [RESIDENT EVIL 3](RE-Engine-VC1) | RE Engine | Crashes when a video plays | The same staged VC-1 codec, unchanged | D3DMetal | 12 | 3.0 and 4.0b2 | 26.3 and Preview | Fixed |
 | [NINJA GAIDEN 4](Ninja-Gaiden-4) | Koei Tecmo, in-house | Says the VP9 codec is missing, then exits | Staged Matroska demuxer, and the MFT gate answered | D3DMetal | 12 | **3.0 only** -- 4.0b2 stalls it | 26.3 only -- Preview stalls before video | Fixed |
+| [RESONANCE: A PLAGUE TALE LEGACY](Resonance-A-Plague-Tale-Legacy) | Asobo, in-house | Fatal error: Shader Model 6.7 is not supported | Shader model floor lowered in memory; needs a 16:9 display | D3DMetal | 12 | 3.0 | 26.3 | Fixed |
 
 **Update the toolkit, then pick a CrossOver.** Every fix here was written
 against Apple's Game Porting Toolkit 4.0b2, which is what CrossOver Preview
@@ -152,8 +154,9 @@ file at all.
 | [Life is Strange: Reunion](Life-is-Strange-Reunion) | D3DMetal | 12 | **4.0b2 only** -- 3.0 crashes it | `libogg_64.dll` | `libogg_64_real.dll` | `ue5-media-fix.c` | — | — | — |
 | [Life is Strange: Double Exposure](Life-is-Strange-Double-Exposure) | D3DMetal | 12 | **4.0b2 only** -- 3.0 crashes it | `libogg_64.dll` | `libogg_64_real.dll` | `ue5-media-fix.c` | — | — | — |
 | [DYNASTY WARRIORS: ORIGINS](Dynasty-Warriors-Origins) | D3DMetal | 12 | 4.0b2 | `libxess.dll` | `libxess_real.dll` | `dwo-video-bridge.c` | `libgstmatroska` | — | — |
-| [Beast of Reincarnation](Beast-of-Reincarnation) | D3DMetal | 12 | 3.0 and 4.0b2 | `libogg_64.dll` | `libogg_64_real.dll` | `ue5-media-fix.c` | — | — | — |
+| [Beast of Reincarnation](Beast-of-Reincarnation) | D3DMetal | 12 | 3.0 | `libogg_64.dll` | `libogg_64_real.dll` | `ue5-media-fix.c` | — | — | — |
 | [Persona 5 Strikers](Persona-5-Strikers) | **DXMT** | 11 | 3.0 and 4.0b2 | `amd_ags_x64.dll` | `amd_ags_x64_real.dll` | `p5s-video-bridge.c` | `libgstlibav` | `BEAST_FORCE_NV12`, `BEAST_REFUSE_D3D_MANAGER` | — |
+| [NINJA GAIDEN 3: Razor's Edge](Ninja-Gaiden-3-Razors-Edge) | **DXVK** | 9 | 3.0 | — | — | — | not measured | — | — |
 | [Nioh](Nioh) | **DXMT** | 11 | 4.0b2 | `GfeSDK.dll` | `GfeSDK_real.dll` | `p5s-video-bridge.c` | `libgstlibav` | `BEAST_FORCE_NV12`, `BEAST_REFUSE_D3D_MANAGER` | — |
 | [Nioh 2](Nioh-2) | **DXMT** | 11 | 4.0b2 | `GfeSDK.dll` | `GfeSDK_real.dll` | `p5s-video-bridge.c` | `libgstlibav` | `BEAST_FORCE_NV12`, `BEAST_REFUSE_D3D_MANAGER` | — |
 | [Nioh 3](Nioh-3) | D3DMetal | 12 | 4.0b2 | `amd_ags_x64.dll` | `amd_ags_x64_real.dll` | `dwo-video-bridge.c` | — | — | — |
@@ -167,12 +170,13 @@ file at all.
 | [RESIDENT EVIL 2](RE-Engine-VC1) | D3DMetal | 12 | 3.0 and 4.0b2 | — | — | — | `libgstlibav` | — | — |
 | [RESIDENT EVIL 3](RE-Engine-VC1) | D3DMetal | 12 | 3.0 and 4.0b2 | — | — | — | `libgstlibav` | — | — |
 | [NINJA GAIDEN 4](Ninja-Gaiden-4) | D3DMetal | 12 | **3.0 only** -- 4.0b2 stalls it | `dstorage.dll` | `dstorage_real.dll` | `ng4-observe.c` | `libgstmatroska` | `BEAST_FORCE_NV12`, `BEAST_REFUSE_D3D_MANAGER`, `NG4_ANSWER_MFT`, `NG4_CPU_DECOMP`, `NG4_FAKE_OPTIONS17`, `NG4_NO_D3D11_PATCH`, `NG4_PATCH_D3D12`, `NG4_REFUSE_DSTORAGE`, `NG4_SMALL_STAGING` | — |
+| [RESONANCE: A PLAGUE TALE LEGACY](Resonance-A-Plague-Tale-Legacy) | D3DMetal | 12 | 3.0 | `NvCloth_x64.dll` | `NvCloth_x64_real.dll` | `shader-floor-fix.c` | — | — | — |
 
 **Carrier** is the DLL the fix rides on -- one the game already loads, chosen
 because it has nothing to do with video. **Kept as** is what the original is
 renamed to; where the carrier is a DLL Wine implements itself, that original is
 a copy taken from your own CrossOver and nothing is redistributed. **Bridge** is
-the source the shipped proxy was built from: 5 sources serve every title
+the source the shipped proxy was built from: 6 sources serve every title
 here, so a fault found in one is often already fixed in the others.
 
 **Registry** says whether Wine has to be told to prefer our DLL. 2 fixes
@@ -258,6 +262,99 @@ Why each hook exists, which vtable slot each one takes, how a carrier DLL is
 picked and what was tried and did not work is in [Findings](Findings). The
 division is deliberate: these pages carry the per-title findings and the wrong
 turns that came first, that one carries what is common to all of them.
+
+## Not a video fix: RISE OF THE RONIN
+
+Deliberately absent from the table above, and for a different reason from METAL
+GEAR SOLID 4: this title has a video fault, and it is not one we can repair.
+
+**What was fixed, and it is worth more than the title.** The game ran at 7.30
+frames a second with 83.50 ms of GPU time per frame, on a scene of 36 draw
+calls — a cost that cannot be the scene. The cause is its own setting:
+
+    Documents/KoeiTecmo/Ronin/config.xml
+    <RES_SCALING>XESS</RES_SCALING>   ->   OFF
+
+| | XESS | OFF |
+|---|---|---|
+| FPS | 7.30 | 58.05 |
+| GPU per frame | 83.50 ms | 3.51 ms |
+| Dispatches | 19 | 2 |
+
+The seventeen missing dispatches are XeSS's compute passes. Intel's upscaler has
+no Intel GPU to run on under D3DMetal and falls back to a generic compute path
+the translation layer makes ruinous. **It is XeSS in particular, not upscaling:**
+DLSS in the same slot costs nothing, because it finds no NVIDIA hardware and
+D3DMetal substitutes MetalFX. Any Koei Tecmo title shipping `libxess.dll` is
+worth checking this way before the engine is blamed. No DLL, no code, no
+install — one value in the game's own config.
+
+**What is not fixed.** The opening cutscene plays its audio over a black screen
+for twenty to a hundred seconds, input ignored, and then the menu appears. This
+is not specific to macOS. GloriousEggroll/proton-ge-custom issue 165, filed for
+this title, reports it word for word — *"wait for shaders to compile. It will
+then play the intro video with audio and a black screen"* — and guesses the
+format as WebM. It varies by Proton build and **has no identified cause and no
+released fix upstream**.
+
+Measured here, with every hook verified to install:
+
+- Five Media Foundation entry points hooked — `MFTEnumEx`, both source readers,
+  `IMFMediaEngine` through `CoCreateInstance`, and `MFCreateFile` — and **none
+  is ever called**. `MFStartup` runs three times and nothing follows.
+- `ID3D12VideoDevice` is never requested; the game asks its D3D12 device for
+  `ID3D12Device1`, `ID3D12Device5` and one vendor interface, all granted.
+- No NV12 or P010 among 67 distinct texture shapes. There is a 1920x1080
+  `B8G8R8A8_TYPELESS` created 2.6 s in, in a game drawing at 2048x1152.
+- `libgstmatroska` and `libgstvpx` are staged, the GStreamer registry lists both,
+  and the bottle registers byte-stream handlers for `.mkv` and `.webm` — all
+  legacy of the NINJA GAIDEN 4 work. Nothing that would normally be missing is.
+- During the black the game streams ~6 MB per 15 s from a 691 MB `.file` whose
+  header is `IDRK`/`TSRS`/`KTSR` — Koei Tecmo Sound Resource, the soundtrack.
+  All fifteen loose resource files are audio; there is no loose video in 149 GB.
+
+So the game does not attempt playback at all here. That matches the state
+GE-Proton calls *skipped* rather than the one it calls *black*, and whatever it
+probes before deciding sits upstream of every door listed above.
+
+**A negative worth banking:** `sleep-yield-fix` at divisor 64 cuts this title's
+`Sleep(0)` storm from eight million per fifteen seconds to a quarter of a
+million — a thirtyfold reduction, measured twice — and moves neither the frame
+rate nor the length of the black screen. Real waste, no benefit. It is not a fix
+for this game and is not shipped as one.
+
+## Withdrawn: METAL GEAR SOLID 4
+
+This title shipped a fix here between 2026-08-27 and 2026-08-28. It has been
+removed from the app, the installers and the release, and the page is kept as a
+record of how it got here.
+
+**The reading was wrong.** The title showed a black window, a click of audio and
+an exit, and the measured explanation was a busy-wait: four and a half million
+`Sleep(0)` calls before the menu, Steam's client pipe timing out, and a fatal
+assert. Turning every sixty-fourth `Sleep(0)` into a real `Sleep(1)` cut that to
+36,160 spins and the title loaded. A control was even run — the fix built to set
+only the environment variable, with the wrappers gone, and the title stopped
+loading again — which seemed to isolate the yield as the cause.
+
+**What was actually happening.** RaccoonBot was killing games that hand off from
+their own launcher: the launcher exits once the game is running, that was read as
+the title having finished, and the game went down with it. MGS4 is exactly that
+shape — `Launcher/launcher.exe` starts `MGS4/mgs4.exe`. With the launcher fixed
+on 2026-08-28, MGS4 reaches its menu **with nothing of ours installed at all**.
+
+The busy-wait is real and the measurement stands. It was never the fault. The
+control did not catch it because anything that changes the timing — including a
+probe's own overhead — also changes whether a kill lands.
+
+**What this costs elsewhere.** `sleep-yield-fix.c` stays in the tree with no
+title to its name. It was measured again on RISE OF THE RONIN, where it cuts a
+`Sleep(0)` storm thirtyfold and moves neither the frame rate nor anything the
+player sees. Two titles, no benefit either time.
+
+**The rule that came out of it:** a launcher that kills the game underneath it
+manufactures a defect that looks exactly like the game's own, and every reading
+of "it starts and then dies" taken before 2026-08-28 is suspect until re-run.
 
 ## Adding a row
 

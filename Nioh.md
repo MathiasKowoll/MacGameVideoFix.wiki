@@ -11,7 +11,54 @@ bridge does.
 | Symptom | `Failure to play movie. (RTM_ID_EV0001)`, then a crash |
 | Fix | Stage the WMV3 decoder, then hand the game a share handle that exists |
 | Backend | **DXMT only.** The sidecar needs `GetSharedHandle`, `E_NOTIMPL` under D3DMetal |
-| CrossOver | `crossover-preview-arm64-20260821`. Not tried on 26.3 |
+| CrossOver | `crossover-preview-arm64-20260821`, and winevideo 0.5 on 26.3 (`cxoffice-26.3.0rc2`) |
+
+## Verified on 26.3, and what the failure was not
+
+27 Aug 2026, winevideo 0.5 on `cxoffice-26.3.0rc2`, bottle backend `dxmt`, with
+the shipped bridge and nothing else: the cutscene plays, picture and all. The
+bridge does one thing and the log says so —
+
+    CreateRenderTarget(1920x1080 fmt=21, SHARED requested) -> 0x00000000, handle 0000000040000002
+
+— one shared render target, a handle that exists, and no StretchRect afterwards
+because the frames go up through the d3d9 bridge itself.
+
+A day was spent on this title in a different engine, where it dies in seconds,
+and none of it was the fix. What kills it there is Steam:
+
+    src\common\pipes.cpp (879) : CClientPipe::BWriteAndReadResult: BWrite failed
+    src\common\pipes.cpp (879) : Fatal assert; application exiting
+
+Four runs, always the same, and always before any call to the bridge — no
+moment reads `Received stats and achievements from Steam` instead. The pipe is
+the whole difference, and it is the backend. Same engine, same bottle, same
+Steam, same DLL, one variable changed:
+
+    CX_GRAPHICS_BACKEND=dxmt
+
+and the line that read `BWrite failed` reads `Received stats and achievements
+from Steam` instead. The game runs, the cutscenes play, the videos play. Under
+`d3dmetal` the Steam pipe breaks and the title kills itself before it touches
+video at all -- which is why a day went into its cutscene and none of it was
+about video.
+
+This page has always said DXMT only, because `GetSharedHandle` is `E_NOTIMPL`
+under D3DMetal. What it could not say is what a wrong backend looks like from
+outside: not a missing picture, not an error about a surface, but Steam
+disconnecting and a fatal assert in `pipes.cpp`. Nothing in that message points
+at a graphics backend, and it is worth knowing that it can.
+
+For anyone driving this through a launcher: RaccoonBot had DXMT selected for this
+title in its own options screen and passed `d3dmetal` anyway -- its game detail
+view launched with defaults rather than saved settings. A setting being right in
+the UI is not the same as the process receiving it, and what told them apart was
+dumping the environment from inside the process.
+
+Also measured and worth deleting from anyone's mental model: the two levers this
+title is listed as needing, `BEAST_FORCE_NV12` and `BEAST_REFUSE_D3D_MANAGER`,
+never fire. `MFCreateDXGIDeviceManager` is not called once in any run. That row
+was inherited from Persona 5 Strikers rather than measured here.
 
 ## Two faults, one behind the other
 
