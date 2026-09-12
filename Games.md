@@ -20,7 +20,7 @@ engine of ours are the ones where that was not enough.
 | [Life is Strange: Reunion](Life-is-Strange-Reunion) | Unreal Engine 5 | Freezes after a while, anywhere | DXGI node guard | D3DMetal | 12 | **4.0b2 only** -- 3.0 crashes it | Stock | 26.3, our winegstreamer | Runaway node walk stopped; no freeze-free session recorded |
 | [Life is Strange: Double Exposure](Life-is-Strange-Double-Exposure) | Unreal Engine 5 | Freezes after a while, anywhere | DXGI node guard, same DLL | D3DMetal | 12 | **4.0b2 only** -- 3.0 crashes it | Stock | 26.3, our winegstreamer | Guard installs; the freeze was never reproduced or cured |
 | [DYNASTY WARRIORS: ORIGINS](Dynasty-Warriors-Origins) | Koei Tecmo, in-house | Cutscene runs with sound, picture black | Video bridge, D3D11 to D3D12 | D3DMetal | 12 | 4.0b2 | Stock&dagger; | 26.3, our winegstreamer | Fixed |
-| [Beast of Reincarnation](Beast-of-Reincarnation) | Unreal Engine 5 | Startup video plays with sound, no picture | Console variable, and two IsSoftware call sites patched by address; **needs winevideo** | D3DMetal | 12 | not measured | winevideo | 26.3, our winegstreamer | Fixed |
+| [Beast of Reincarnation](Beast-of-Reincarnation) | Unreal Engine 5 | Startup video plays with sound, no picture | Console variable found by name; software path from engine patch 0006; **needs winevideo** | D3DMetal | 12 | not measured | winevideo | 26.3, our winegstreamer | Fixed |
 | [Persona 5 Strikers](Persona-5-Strikers) | Koei Tecmo, in-house | Video never starts; sound only | Staged VC-1 codec, and a D3D9 to D3D11 bridge | **DXMT** | 11 | not measured | Stock&dagger; | 26.3, our winegstreamer | Fixed |
 | [NINJA GAIDEN 3: Razor's Edge](Ninja-Gaiden-3-Razors-Edge) | Koei Tecmo, in-house | Will not start: "Insufficient VRAM" | d9vk, and winevideo's DirectShow filters | **DXVK** | 9 | not measured | Stock | 26.3, our winegstreamer | Starts, 60 fps, in-game cutscenes; the boot movie freezes, one click skips it |
 | [Nioh](Nioh) | Koei Tecmo, in-house | Cutscene refuses to play, then crashes | Staged WMV3 codec, and the same D3D9 to D3D11 bridge | **DXMT** | 11 | 4.0b2 | Stock&dagger; | 26.3, our winegstreamer | Fixed |
@@ -36,8 +36,8 @@ engine of ours are the ones where that was not enough.
 | [Devil May Cry 5](RE-Engine-VC1) | RE Engine | Crashes when a skill preview video plays | Staged VC-1 codec. Nothing installed beside the game | D3DMetal | 12 | not measured | Stock | 26.3, our winegstreamer | Fixed |
 | [RESIDENT EVIL 2](RE-Engine-VC1) | RE Engine | Crashes when a video plays | The same staged VC-1 codec, unchanged | D3DMetal | 12 | not measured | Stock | 26.3, our winegstreamer | Fixed |
 | [RESIDENT EVIL 3](RE-Engine-VC1) | RE Engine | Crashes when a video plays | The same staged VC-1 codec, unchanged | D3DMetal | 12 | not measured | Stock | 26.3, our winegstreamer | Fixed |
-| [NINJA GAIDEN 4](Ninja-Gaiden-4) | Koei Tecmo, in-house | Says the VP9 codec is missing, then exits | Staged Matroska demuxer, and the MFT gate answered | D3DMetal | 12 | **3.0 only** -- on 4.0b2 the video has sound and no picture | Stock | 26.3, our winegstreamer | Fixed |
-| [RESONANCE: A PLAGUE TALE LEGACY](Resonance-A-Plague-Tale-Legacy) | Asobo, in-house | Fatal error: Shader Model 6.7 is not supported | Shader model floor lowered in memory; needs a 16:9 display | D3DMetal | 12 | not measured | Stock | 26.3, our winegstreamer | Starts on a 16:9 display -- its cutscenes have never been visible |
+| [NINJA GAIDEN 4](Ninja-Gaiden-4) | Koei Tecmo, in-house | Says the VP9 codec is missing, then exits | Staged Matroska demuxer, and the MFT gate answered | D3DMetal | 12 | **3.0 only** -- on 4.0b2 nothing is ever presented: the game runs blind, every `Present` succeeds, the window stays black | Stock | 26.3, our winegstreamer | Fixed |
+| [RESONANCE: A PLAGUE TALE LEGACY](Resonance-A-Plague-Tale-Legacy) | Asobo, in-house | Fatal error: Shader Model 6.7 is not supported | Shader model floor lowered in memory; HDR10 off in ENGINESETTINGS | D3DMetal | 12 | not measured | Stock | 26.3, our winegstreamer | Plays at the desktop resolution with HDR10 off -- its cutscenes have never been visible |
 
 **One engine, and update its toolkit.** The supported engine is stable
 CrossOver 26.3.0.39832 and nothing else: the winegstreamer pair this project
@@ -69,11 +69,11 @@ about Wine at all -- which is why dropping Preview costs the table nothing.
 
 Those three rows in bold are where that stops being a footnote, and they fall
 into two camps pointing opposite ways. **NINJA GAIDEN 4 is measured working on
-3.0, and on 4.0b2 its video has sound and no picture. Life is Strange -- both
-packages -- runs on 4.0b2 and crashes on 3.0.** Opposite requirements, same
-machine, so there is no single toolkit that serves the whole table. Both were
-measured by moving the toolkit under a fixed CrossOver, which is the only way
-to separate the two.
+3.0, and on 4.0b2 nothing is ever presented -- the game runs blind while every
+`Present` succeeds. Life is Strange -- both packages -- runs on 4.0b2 and
+crashes on 3.0.** Opposite requirements, same machine, so there is no single
+toolkit that serves the whole table. Both were measured by moving the toolkit
+under a fixed CrossOver, which is the only way to separate the two.
 
 **Everywhere else the column says "not measured", and that is deliberate.**
 4.0b2 is what these titles need as a general rule, with NINJA GAIDEN 4 the
@@ -225,7 +225,7 @@ to prefer our file at all.
 | [DYNASTY WARRIORS: ORIGINS](Dynasty-Warriors-Origins) | D3DMetal | 12 | 4.0b2 | `libxess.dll` | `libxess_real.dll` | `dwo-video-bridge.c` | `libgstmatroska` | — | — |
 | [Beast of Reincarnation](Beast-of-Reincarnation) | D3DMetal | 12 | not measured | `libogg_64.dll` | `libogg_64_real.dll` | `ue5-media-fix.c` | — | — | — |
 | [Persona 5 Strikers](Persona-5-Strikers) | **DXMT** | 11 | not measured | `amd_ags_x64.dll` | `amd_ags_x64_real.dll` | `p5s-video-bridge.c` | `libgstlibav` | `BEAST_FORCE_NV12`, `BEAST_REFUSE_D3D_MANAGER` | — |
-| [NINJA GAIDEN 3: Razor's Edge](Ninja-Gaiden-3-Razors-Edge) | **DXVK** | 9 | not measured | — | — | — | not measured | — | — |
+| [NINJA GAIDEN 3: Razor's Edge](Ninja-Gaiden-3-Razors-Edge) | **DXVK** | 9 | not measured | — | — | — | not measured | — | yes |
 | [Nioh](Nioh) | **DXMT** | 11 | 4.0b2 | `GfeSDK.dll` | `GfeSDK_real.dll` | `p5s-video-bridge.c` | `libgstlibav` | `BEAST_FORCE_NV12`, `BEAST_REFUSE_D3D_MANAGER` | — |
 | [Nioh 2](Nioh-2) | **DXMT** | 11 | 4.0b2 | `GfeSDK.dll` | `GfeSDK_real.dll` | `p5s-video-bridge.c` | `libgstlibav` | `BEAST_FORCE_NV12`, `BEAST_REFUSE_D3D_MANAGER` | — |
 | [Nioh 3](Nioh-3) | D3DMetal | 12 | 4.0b2 | `amd_ags_x64.dll` | `amd_ags_x64_real.dll` | `dwo-video-bridge.c` | — | — | — |
@@ -239,7 +239,7 @@ to prefer our file at all.
 | [Devil May Cry 5](RE-Engine-VC1) | D3DMetal | 12 | not measured | — | — | — | `libgstlibav` | — | — |
 | [RESIDENT EVIL 2](RE-Engine-VC1) | D3DMetal | 12 | not measured | — | — | — | `libgstlibav` | — | — |
 | [RESIDENT EVIL 3](RE-Engine-VC1) | D3DMetal | 12 | not measured | — | — | — | `libgstlibav` | — | — |
-| [NINJA GAIDEN 4](Ninja-Gaiden-4) | D3DMetal | 12 | **3.0 only** -- on 4.0b2 the video has sound and no picture | `dstorage.dll` | `dstorage_real.dll` | `ng4-observe.c` | `libgstmatroska` | `BEAST_FORCE_NV12`, `BEAST_REFUSE_D3D_MANAGER`, `NG4_ANSWER_MFT`, `NG4_CPU_DECOMP`, `NG4_FAKE_OPTIONS17`, `NG4_NO_D3D11_PATCH`, `NG4_PATCH_D3D12`, `NG4_REFUSE_DSTORAGE`, `NG4_SMALL_STAGING` | — |
+| [NINJA GAIDEN 4](Ninja-Gaiden-4) | D3DMetal | 12 | **3.0 only** -- on 4.0b2 nothing is ever presented: the game runs blind, every `Present` succeeds, the window stays black | `dstorage.dll` | `dstorage_real.dll` | `ng4-observe.c` | `libgstmatroska` | `BEAST_FORCE_NV12`, `BEAST_REFUSE_D3D_MANAGER`, `NG4_ANSWER_MFT`, `NG4_CAPS_LIKE_3`, `NG4_CPU_DECOMP`, `NG4_FAKE_OPTIONS17`, `NG4_FLIP_MODEL`, `NG4_FORCE_PATCH`, `NG4_FORCE_WINDOWED`, `NG4_NO_D3D11_PATCH`, `NG4_NO_TEARING`, `NG4_NO_WAITABLE`, `NG4_PAINT_TEST`, `NG4_PATCH_D3D12`, `NG4_REFUSE_DSTORAGE`, `NG4_SELECT_STREAM`, `NG4_SMALL_STAGING`, `NG4_WATCH_CAPS`, `NG4_WATCH_D3D12_RESOURCES`, `NG4_WATCH_MOVIE_COPY`, `NG4_WATCH_PRESENT`, `NG4_WITHHOLD_D3D_FROM_MFT` | — |
 | [RESONANCE: A PLAGUE TALE LEGACY](Resonance-A-Plague-Tale-Legacy) | D3DMetal | 12 | not measured | `NvCloth_x64.dll` | `NvCloth_x64_real.dll` | `shader-floor-fix.c` | — | — | — |
 
 **Carrier** is the DLL the fix rides on -- one the game already loads, chosen
@@ -249,7 +249,7 @@ a copy taken from your own CrossOver and nothing is redistributed. **Bridge** is
 the source the shipped proxy was built from: 6 sources serve every title
 here, so a fault found in one is often already fixed in the others.
 
-**Registry** says whether Wine has to be told to prefer our DLL. 2 fixes
+**Registry** says whether Wine has to be told to prefer our DLL. 3 fixes
 need it, and for the same reason: their carrier is `dinput8`, which Wine
 implements, so without the override the file beside the game is never opened.
 That key is the part that goes missing on its own -- a bottle reset, a bottle
