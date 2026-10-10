@@ -94,6 +94,40 @@ here, whose loudest request is 143 of 255, a little under half the bar is where
 that reaches the ceiling with nothing clipped. Above it the loud and the very
 loud arrive the same.
 
+## Lights
+
+**The lightbar colour and the player number can be chosen per title.** Off
+unless asked for: at the default the pad shows what the game or Steam Input sends,
+exactly as before.
+
+**How it works, and why that decides what it can do.** The choice replaces the
+colour or the player pattern inside the light changes a game or Steam Input
+already sends to the pad. On Bluetooth, with a colour chosen, the driver adds one
+release packet just before the first colour it replaces after the pad connects,
+and nothing else while you play; a player choice alone adds nothing. A game or Steam setup
+that never sends a light change gets nothing from it yet — nothing is sent when
+the pad connects. A game that animates its lightbar loses the animation, and every
+DualSense of the same model in one bottle gets the same choice.
+
+**The player number is yours to pick.** A Windows game using XInput never tells
+the pad which player it is, so the driver cannot know either.
+
+**What was seen.** In one Mortal Shell 2 session under Steam Input, the game sent
+no light change at all; every one came from Steam, at each controller config
+activation: player lights on and then off, and a cyan bar.
+
+**What it did.** On a DualSense Edge on Bluetooth under Steam Input, a chosen red
+bar and player 1 held in two titles, and a Sony-library title left at the default
+kept the lights the game sets.
+
+**Not measured yet:** whether a DualSense on Bluetooth needs a lightbar "release"
+before it accepts a new colour. Linux's driver says it does and Steam never sends
+one, so the driver sends one release before the first colour it replaces; with
+that release the colour holds, and whether it would hold without it was not tried.
+
+The values are read when the pad connects, so start with Steam closed or
+reconnect the pad after changing them.
+
 ## What was measured on which title
 
 Only titles worked on deliberately. This is not an inventory of anyone's
@@ -102,7 +136,7 @@ library.
 | title | how it reaches the pad | what was found |
 | --- | --- | --- |
 | [Beast of Reincarnation](Beast-of-Reincarnation) | XInput | Rumble where there was none, and where the frame cost and the deadband were measured. Asks 1 to 143 of 255 across a session |
-| [Mortal Shell 2](Mortal-Shell-2) | Sony's library | Would not start with the XInput switch on until 0.2.2. Does not need it: it rumbles on its own |
+| [Mortal Shell 2](Mortal-Shell-2) | Sony's library | Would not start with the XInput switch on until 0.2.2. Does not need it: it rumbles on its own. Under Steam Input it sends no light change of its own; Steam sets the lights |
 | Ghost of Tsushima | its own | Would not keep L3 held with the XInput switch on, until the motors device stopped declaring a button. Recognised as a Sony pad either way |
 | God of War Ragnarök | XInput only | Imports `XINPUT1_4` and nothing else, so it needs Steam Input to see a controller at all. Rumbles with both on |
 
@@ -116,6 +150,30 @@ wheel, because there is not one here. Start there.
 
 **A button that will not stay held.** One title had this and the cause was ours.
 If another does, say so — the reading behind that fix is a reading, not a proof.
+
+**A pad on Bluetooth that drops.** Two things were measured ending the link.
+The first has nothing to do with the set; the second is a cost of the set
+taking the pad from macOS:
+
+- **Holding the PS button.** Held for about five seconds, a DualSense on
+  Bluetooth leaves the Mac from its own side and reconnects a few seconds later.
+  It did so with nothing but macOS running. To open Steam's menu, tap PS rather
+  than holding it.
+- **macOS's idle disconnect, about 15 minutes in.** macOS drops a Bluetooth pad
+  15 minutes after the last input it saw, and while a bottle holds the pad macOS
+  sees none, however much you play. It was seen only on a pad that was already
+  connected before the bottle started — before Steam, for a Steam game. Turn
+  the pad on, or reconnect it, after the game is running.
+
+**A pad on Bluetooth that turns itself off.** While a game holds a DualSense on
+Bluetooth, the driver asks it to turn off after 20 minutes (by default) with no stick,
+trigger or button input, because a pad that connected while the game was
+running is never turned off by macOS and once ran flat overnight. Moving only
+the gyro or the touchpad does not count as use. Press PS to turn it back on.
+The time is per pad model in the bottle's registry (`IdlePowerOffMinutes`, 0
+to never do it). Not measured yet inside a game; on the Edge and on a plain DualSense with
+nothing but macOS running, the same request turned the pad off within a tenth of a second.
+It does nothing after the game and Steam have exited.
 
 **Frames.** Turn the trace on for the title and send the log; it measures the
 cost of every write and whether the pad's input stream is disturbed.
